@@ -18,9 +18,9 @@ updates:
     versioning-strategy: increase
     ignore:
       - dependency-name: 'typescript'
-        update-types: ['major']
+        update-types: ['version-update:semver-major']
       - dependency-name: 'next'
-        update-types: ['major']
+        update-types: ['version-update:semver-major']
 
   # GitHub Actions
   - package-ecosystem: 'github-actions'
