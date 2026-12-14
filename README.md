@@ -1,87 +1,63 @@
-# Next.js Starter
+# UNLP AcceSÍble
 
-This project was initialized with [create-awesome-node-app](https://www.npmjs.com/package/create-awesome-node-app). **DO NOT USE THIS TEMPLATE DIRECTLY!** Instead, create your own project using the command and following the interactive menu options. For more information, refer to the documentation!
+Website about accessibility and disability for the Universidad Nacional de La Plata (UNLP). The content is in
+Spanish and is edited in [Sanity](https://www.sanity.io/).
 
-## Features
+> **En pocas palabras:** es el sitio web de accesibilidad de la UNLP. Los textos e imágenes se editan desde el
+> panel en `/studio`, sin tocar código.
 
-- ⚡️ **Instant HMR (Hot Module Replacement)** - Leveraging Next.js for fast refreshes and updates during development.
-- ⚛ **React Integration** - Utilizes [React](https://reactjs.org/) for building the user interface.
-- 🦾 **TypeScript Support** - Ensures type safety with [TypeScript](https://www.typescriptlang.org/).
-- 🐳 **Docker Support** - Build and run the application using Docker.
-- 🐙 **Docker Compose** - Simplify multi-container Docker applications.
-- 🖥️ **Dev Containers** - Pre-configured development environment using VSCode Dev Containers.
+## What it is made of
 
-## Extra Documentation
+- [Next.js](https://nextjs.org/) (React and TypeScript) for the website.
+- Sanity as the content manager, with its editor (Studio) at `/studio`.
+- Tailwind CSS for styles.
+- Docker for running it on a server.
 
-Discover more about the project structure, available scripts, and much more in the [docs](./docs) folder!
+## Run it on your computer
 
-- Building and deploying the application with [Docker](./docs/DOCKER.md).
-- Building and running the application with [Docker Compose](./docs/DOCKER_COMPOSE.md).
-- and more!
-
-## Pre-packed Development Tools
-
-- [TypeScript](https://www.typescriptlang.org/) - For type-safe code.
-- [eslint](https://eslint.org/) - A linter tool for identifying and reporting on patterns in JavaScript and JSX.
-- [prettier](https://prettier.io/) - An opinionated code formatter for clean and consistent code style.
-- [husky](https://www.npmjs.com/package/husky) - Simplifies the use of Git hooks in your project.
-- [lint-staged](https://www.npmjs.com/package/lint-staged) - Allows running linters on git staged files to catch errors before they're committed.
-
-## Setup Development Environment
-
-You can set up your development environment using one of the following methods:
-
-### Using Dev Containers (Recommended)
-
-This project includes a pre-configured development environment using [VSCode Dev Containers](https://code.visualstudio.com/docs/remote/containers).
-
-1. **Install Docker**: [Download and Install Docker](https://www.docker.com/).
-2. **Install VSCode**: [Download and Install VSCode](https://code.visualstudio.com/).
-3. **Install the Remote Development Extension**: Install the [Remote Development extension pack](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.vscode-remote-extensionpack).
-4. **Open the repository within the container**:
-
-   Open the repository in VSCode and select `Reopen in Container` to use the pre-configured DevContainer environment.
-
-   All necessary tools are pre-installed and configured.
-
-### Running Locally
-
-If you prefer to run the project locally, ensure you have the following installed:
-
-- [Node.js](https://nodejs.org/). To install the correct Node.js version, consider using [fnm](https://github.com/Schniz/fnm).
-- [pnpm](https://pnpm.io/) - To install the project dependencies.
-
-## Quick Start
+You need the Node.js version in `.node-version` and [pnpm](https://pnpm.io/).
 
 ```sh
-# Install the correct version of Node.js
-# and install the project dependencies
-fnm use
 pnpm install
-
-# Generate a .env.local file using Sanity
-pnpm run setup
-
-# Start the development server
+cp .env.example .env.local   # fill in the values
 pnpm run dev
 ```
 
-## Development Workflow
+Open <http://localhost:3000>.
 
-For most development work, you'll primarily use `pnpm run dev`. However, you have additional scripts at your disposal for various tasks:
+| Variable                        | Secret | What it is                                             |
+| ------------------------------- | ------ | ------------------------------------------------------ |
+| `NEXT_PUBLIC_SANITY_PROJECT_ID` | No     | Sanity project identifier                              |
+| `NEXT_PUBLIC_SANITY_DATASET`    | No     | Sanity dataset, usually `production`                   |
+| `NEXT_PUBLIC_FORM_ACTION_HOSTS` | No     | Optional. Extra hosts that forms may send data to      |
+| `SANITY_API_READ_TOKEN`         | Yes    | Read-only token, used by the server for draft previews |
 
-| pnpm run <script>  | Description                                                                                         |
-| ------------------ | --------------------------------------------------------------------------------------------------- |
-| `npm run dev`      | Starts the local development server for building and previewing your application.                   |
-| `npm run format`   | Formats the codebase using [Prettier](https://prettier.io/) to ensure consistent code styling.      |
-| `npm run lint`     | Runs linting on the codebase to identify and report on patterns with [eslint](https://eslint.org/). |
-| `npm run lint:fix` | Automatically fixes linting errors in the codebase where possible.                                  |
+Never commit `.env` files or tokens.
 
-## Production
+## Useful commands
 
-Scripts for preparing and viewing the production version:
+| Command               | What it does                |
+| --------------------- | --------------------------- |
+| `pnpm run dev`        | Development server          |
+| `pnpm run type-check` | Check TypeScript types      |
+| `pnpm run lint`       | Check code style and errors |
+| `pnpm run build`      | Production build            |
+| `pnpm run start`      | Serve the production build  |
 
-| pnpm run <script> | Description                                                                                  |
-| ----------------- | -------------------------------------------------------------------------------------------- |
-| `npm run start`   | Serves your application using the production setup, ensuring it's ready for deployment.      |
-| `npm run build`   | Compiles the application into the `dist/` directory, preparing it for production deployment. |
+## Contributing
+
+Create a branch, open a pull request to `main` and fill in the template. CI checks types, lint and build.
+
+Accessibility is the point of this site: give every image a description, label every form field, use real
+headings and test with the keyboard.
+
+## Documentation
+
+- [Docker](./docs/DOCKER.md) and [Docker Compose](./docs/DOCKER_COMPOSE.md)
+- [Deploying on the CERT VM](./docs/DEPLOY_VM.md)
+- [Security policy](./docs/SECURITY.md)
+- [More](./docs/README.md)
+
+## License
+
+See [LICENSE](./LICENSE).

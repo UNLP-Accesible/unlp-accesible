@@ -1,83 +1,65 @@
-# syntax=docker/dockerfile:1.4
+# syntax=docker/dockerfile:1
 
-FROM node:22-alpine AS development
+# Base image pinned by digest (Dependabot "docker" updates keep it current).
+FROM node:22-alpine@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498 AS deps
 
-# Set working directory
 WORKDIR /app
+ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+ENV NEXT_TELEMETRY_DISABLED=1
 
-# Install dependencies based on the preferred package manager
-COPY package.json yarn.lock* package-lock.json* pnpm-lock.yaml* ./
-RUN \
-    if [ -f yarn.lock ]; then yarn --frozen-lockfile; \
-    elif [ -f package-lock.json ]; then npm ci; \
-    elif [ -f pnpm-lock.yaml ]; then corepack enable && pnpm i; \
-    else echo "Warning: Lockfile not found. It is recommended to commit lockfiles to version control." && yarn install; \
-    fi
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml* ./
+RUN corepack enable && pnpm install --frozen-lockfile
 
-# Copy the rest of the files
-COPY . ./
+FROM deps AS development
 
-# Run dev server as non-root
+COPY --chown=node:node . .
+RUN mkdir -p .next && chown node:node /app /app/.next
 USER node
 
-CMD [ "npm", "run", "dev" ]
+CMD [ "node_modules/.bin/next", "dev" ]
 
-FROM node:22-alpine AS build
+FROM deps AS build
 
-# Set working directory
-WORKDIR /app
-
-# Public build args (safe to bake into the image — no secrets)
+# Only PUBLIC values may be build arguments: they are recorded in the image
+# history and provenance. Never add secrets (SANITY_API_READ_TOKEN) here; the
+# token is injected at runtime only.
 ARG NEXT_PUBLIC_SANITY_PROJECT_ID
 ARG NEXT_PUBLIC_SANITY_DATASET
+# Optional: extra hosts that CMS forms may post to (comma separated).
+ARG NEXT_PUBLIC_FORM_ACTION_HOSTS
 ENV NEXT_PUBLIC_SANITY_PROJECT_ID=${NEXT_PUBLIC_SANITY_PROJECT_ID}
 ENV NEXT_PUBLIC_SANITY_DATASET=${NEXT_PUBLIC_SANITY_DATASET}
+ENV NEXT_PUBLIC_FORM_ACTION_HOSTS=${NEXT_PUBLIC_FORM_ACTION_HOSTS}
 
-# SANITY_API_READ_TOKEN is a secret: pass it inline in the build command so it
-# is NOT stored as an image ENV layer (avoids leaking via `docker history`).
-# At runtime, inject it via Docker Compose `environment:` or a .env file.
-ARG SANITY_API_READ_TOKEN
+COPY . .
+RUN pnpm build
 
-# Install dependencies to use npm
-COPY --chown=node:node package.json yarn.lock* package-lock.json* pnpm-lock.yaml* ./
-COPY --chown=node:node --from=development /app/node_modules node_modules
+FROM node:22-alpine@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498 AS production
 
-# Copy the rest of the files
-COPY --chown=node:node . .
-
-# Build Next.js — SANITY_API_READ_TOKEN is passed inline (not stored in ENV layer)
-RUN \
-  if [ -f yarn.lock ]; then SANITY_API_READ_TOKEN=${SANITY_API_READ_TOKEN} yarn build; \
-  elif [ -f package-lock.json ]; then SANITY_API_READ_TOKEN=${SANITY_API_READ_TOKEN} npm run build; \
-  elif [ -f pnpm-lock.yaml ]; then corepack enable && SANITY_API_READ_TOKEN=${SANITY_API_READ_TOKEN} pnpm build; \
-  else SANITY_API_READ_TOKEN=${SANITY_API_READ_TOKEN} npm run build; \
-  fi
-
-# Use the node user from the image as the user to run the app
-USER node
-
-FROM node:22-alpine AS production
-
-# Set working directory
 WORKDIR /app
 
-COPY --from=build /app/public ./public
+# The standalone server only needs `node`: drop the package managers and their
+# bundled dependencies to reduce the attack surface.
+RUN apk upgrade --no-cache \
+  && rm -rf /usr/local/lib/node_modules /opt/yarn* \
+    /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+    /usr/local/bin/yarn /usr/local/bin/yarnpkg
 
-# Automatically leverage output traces to reduce image size
-# https://nextjs.org/docs/advanced-features/output-file-tracing
+ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
+ENV PORT=3000
+ENV HOSTNAME="0.0.0.0"
+
+COPY --from=build /app/public ./public
+# Output file tracing: https://nextjs.org/docs/app/api-reference/config/next-config-js/output
 COPY --from=build --chown=node:node /app/.next/standalone ./
 COPY --from=build --chown=node:node /app/.next/static ./.next/static
 
-# Use the node user from the image as the user to run the app
 USER node
 
-ENV PORT=3000
+EXPOSE 3000
 
-# server.js is created by next build from the standalone output
-# https://nextjs.org/docs/pages/api-reference/config/next-config-js/output
-ENV HOSTNAME="0.0.0.0"
-
-HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-  CMD node -e "require('http').get('http://localhost:3000/', r => { process.exit(r.statusCode === 200 ? 0 : 1) })" || exit 1
+HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:3000/').then(r => process.exit(r.status < 500 ? 0 : 1), () => process.exit(1))"
 
 CMD [ "node", "server.js" ]

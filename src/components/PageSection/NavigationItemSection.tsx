@@ -19,11 +19,11 @@ const NavigationItemSection: FC<NavigationItemSectionProps> = ({ text, logo, slu
     >
       {logo && (
         <div className="flex justify-center items-center" style={{ height: '55px', width: '55px' }}>
-          <Image src={logo} alt="Logo" width={55} height={55} style={{ objectFit: 'contain' }} />
+          <Image src={logo} alt="" width={55} height={55} style={{ objectFit: 'contain' }} />
         </div>
       )}
       <div className="flex-1 pl-3">
-        <p className="text-lg text-center font-semibold">{text}</p>
+        <span className="block text-lg text-center font-semibold">{text}</span>
       </div>
     </a>
   );

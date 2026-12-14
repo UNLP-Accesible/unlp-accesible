@@ -22,19 +22,6 @@ updates:
       - dependency-name: 'next'
         update-types: ['major']
 
-  # npm/pnpm dependencies for tools/danger
-  - package-ecosystem: 'npm'
-    directory: '/tools/danger'
-    schedule:
-      interval: 'weekly'
-      day: 'monday'
-    open-pull-requests-limit: 5
-    commit-message:
-      prefix: 'deps'
-    labels:
-      - 'dependencies'
-      - 'dependabot'
-
   # GitHub Actions
   - package-ecosystem: 'github-actions'
     directory: '/'

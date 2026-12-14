@@ -11,42 +11,43 @@ on:
       - main
 
 permissions:
-  actions: write
-  checks: write
-  contents: write
-  issues: write
-  pull-requests: write
-  statuses: write
+  contents: read
 
 jobs:
   pr-review:
-    if: github.event_name == 'pull_request' && github.event.pull_request.draft == false
+    if: github.event.pull_request.draft == false && github.actor != 'dependabot[bot]'
 
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    permissions:
+      contents: read
+      pull-requests: write
+      statuses: write
 
     steps:
-      - name: Begin CI...
-        uses: actions/checkout@v6
+      - name: Checkout repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
 
-      - name: Setup Danger Files
-        run: |
-          echo "Setting up Danger files..."
-          cp tools/danger/dangerfile.ts .
-          cp tools/danger/.node-version .
-          cp tools/danger/tsconfig.json .
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
 
       - name: Setup Node
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version-file: .node-version
+          cache: pnpm
 
-      - name: Setup pnpm and install dependencies
-        uses: pnpm/action-setup@v6
-        with:
-          run_install: true
+      # --ignore-scripts: no lifecycle script runs in a job that holds a token.
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
 
-      - name: Danger JS Action
-        uses: danger/danger-js@11.2.0
+      - name: Setup Danger files
+        run: cp tools/danger/dangerfile.ts tools/danger/tsconfig.json .
+
+      - name: Run Danger
+        run: pnpm exec danger ci
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          DANGER_GITHUB_API_TOKEN: ${{ secrets.DANGER_GITHUB_API_TOKEN }}

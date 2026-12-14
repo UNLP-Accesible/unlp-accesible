@@ -10,3 +10,5 @@ This folder contains extra documentation for the project such us project structu
 - [State Management recommendations](./STATE_MANAGEMENT.md)
 - [Running using Docker](./DOCKER.md)
 - [Running using Docker Compose](./DOCKER_COMPOSE.md)
+- [Deploying on the CERT VM](./DEPLOY_VM.md)
+- [Security policy](./SECURITY.md)

@@ -19,6 +19,15 @@ export const imageSection: SchemaTypeDefinition = {
       name: 'image',
       title: 'Image',
       type: 'image',
+      validation: (rule) => rule.required(),
+      fields: [
+        {
+          name: 'alt',
+          title: 'Texto alternativo',
+          description: 'Describe la imagen para quienes usan lectores de pantalla. Dejar vacío si es decorativa.',
+          type: 'string',
+        },
+      ],
     },
     {
       name: 'contentWidth',

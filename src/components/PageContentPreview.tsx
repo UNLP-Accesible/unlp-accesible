@@ -11,12 +11,12 @@ export default function PagePreview({
   initial: QueryResponseInitial<Page>;
   siteSettings: QueryResponseInitial<SiteSettings>;
 }) {
-  const { data } = useQuery<Page>(pageBySlugQuery, { slug: initial.data.slug }, { initial });
+  const { data } = useQuery<Page>(pageBySlugQuery, { slug: initial.data?.slug ?? '' }, { initial });
   const { data: siteSettingsData } = useQuery<SiteSettings>(siteSettingsQuery, {}, { initial: siteSettings });
 
   return data ? (
     <PageContent page={data} siteSettings={siteSettingsData} />
   ) : (
-    <div className="bg-red-100">No page found</div>
+    <main className="bg-red-100">No se encontró la página</main>
   );
 }

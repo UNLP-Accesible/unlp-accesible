@@ -37,7 +37,7 @@ const YouTubeVideoSection: FC<YouTubeVideoSectionProps> = ({
             <CustomRichTextBlock value={contentBefore} />
           </div>
         )}
-        <div className="p-5 text-sm text-red-500">Invalid video URL</div>
+        <div className="p-5 text-sm text-red-500">El video no está disponible</div>
         {textAfter && <p className="p-5 text-sm">{textAfter}</p>}
         {contentAfter && (
           <div className="p-5">
@@ -60,9 +60,10 @@ const YouTubeVideoSection: FC<YouTubeVideoSectionProps> = ({
         src={safeVideoUrl}
         width="100%"
         height="200"
-        title={title}
+        title={title || 'Video de YouTube'}
         style={{ border: '0' }}
-        sandbox="allow-scripts allow-popups"
+        sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-presentation"
+        referrerPolicy="strict-origin-when-cross-origin"
         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
         allowFullScreen
       />

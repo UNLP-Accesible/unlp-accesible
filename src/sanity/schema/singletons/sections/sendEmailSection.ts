@@ -19,6 +19,7 @@ export const sendEmailSection: SchemaTypeDefinition = {
       name: 'emailTo',
       title: 'Email To',
       type: 'string',
+      validation: (rule) => rule.required().email(),
     },
   ],
 };
