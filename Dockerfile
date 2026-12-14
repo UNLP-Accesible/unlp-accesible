@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # Base image pinned by digest (Dependabot "docker" updates keep it current).
-FROM node:22-alpine@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498 AS deps
+FROM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS deps
 
 WORKDIR /app
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
@@ -34,7 +34,7 @@ ENV NEXT_PUBLIC_FORM_ACTION_HOSTS=${NEXT_PUBLIC_FORM_ACTION_HOSTS}
 COPY . .
 RUN pnpm build
 
-FROM node:22-alpine@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498 AS production
+FROM node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS production
 
 WORKDIR /app
 
