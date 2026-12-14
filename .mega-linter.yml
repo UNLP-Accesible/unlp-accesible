@@ -13,6 +13,8 @@ DISABLE_LINTERS:
   - REPOSITORY_GRYPE
   - REPOSITORY_TRIVY
   - SPELL_CSPELL
+  # ts-standard forbids semicolons, contradicting the project's Prettier and ESLint setup
+  - TYPESCRIPT_STANDARD
 
 # Filter out lockfiles from linters that are not useful on generated files
 FILTER_REGEX_EXCLUDE: "pnpm-lock\\.yaml$|package-lock\\.json$"
@@ -20,3 +22,17 @@ FILTER_REGEX_EXCLUDE: "pnpm-lock\\.yaml$|package-lock\\.json$"
 SHOW_ELAPSED_TIME: true
 
 FILEIO_REPORTER: false
+
+# ESLint's flat config imports plugins from the project, so install them and run the project's own binary
+PRE_COMMANDS:
+  - command: npx --yes pnpm@10.32.0 install --frozen-lockfile --ignore-scripts --store-dir /tmp/pnpm-store
+    cwd: workspace
+    continue_if_failed: false
+TYPESCRIPT_ES_CLI_EXECUTABLE:
+  - node_modules/.bin/eslint
+TSX_ESLINT_CLI_EXECUTABLE:
+  - node_modules/.bin/eslint
+
+# zizmor needs a token to resolve the tags behind pinned action SHAs
+ACTION_ZIZMOR_UNSECURED_ENV_VARIABLES:
+  - GITHUB_TOKEN

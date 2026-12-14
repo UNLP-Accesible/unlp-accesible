@@ -1,0 +1,2 @@
+# v8r cannot parse the Docker Compose "!reset" tag.
+deploy/compose.vm.yml

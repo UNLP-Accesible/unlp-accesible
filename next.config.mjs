@@ -1,29 +1,39 @@
-import withSerwistInit from '@serwist/next';
+const projectId = process.env.NEXT_PUBLIC_SANITY_PROJECT_ID;
+const dataset = process.env.NEXT_PUBLIC_SANITY_DATASET;
 
-const withSerwist = withSerwistInit({
-  swSrc: 'src/app/(site)/sw.ts',
-  swDest: 'public/sw.js',
-});
+// Extra hosts CMS forms may post to. Also enforced in src/lib/sanitize.ts.
+const formActionSources = (process.env.NEXT_PUBLIC_FORM_ACTION_HOSTS ?? '')
+  .split(',')
+  .map((host) => host.trim())
+  .filter(Boolean)
+  .map((host) => `https://${host}`);
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: 'standalone',
+  poweredByHeader: false,
   experimental: {
     taint: true,
+    globalNotFound: true,
   },
-  turbopack: {},
   logging: {
     fetches: { fullUrl: false },
   },
   images: {
-    remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: 'cdn.sanity.io',
-        port: '',
-        pathname: '/images/**',
-      },
-    ],
+    // Only this project's images may reach the optimizer. Without both variables, none are allowed.
+    remotePatterns:
+      projectId && dataset
+        ? [
+            {
+              protocol: 'https',
+              hostname: 'cdn.sanity.io',
+              port: '',
+              pathname: `/images/${projectId}/${dataset}/**`,
+            },
+          ]
+        : [],
+    formats: ['image/webp'],
+    qualities: [75],
   },
   async headers() {
     const baseHeaders = [
@@ -32,13 +42,22 @@ const nextConfig = {
       { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
       { key: 'X-Content-Type-Options', value: 'nosniff' },
       { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-      { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), interest-cohort=()' },
+      { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
     ];
 
     return [
       {
-        // Main site: strict CSP — no unsafe-eval, no third-party script hosts
-        source: '/((?!studio).*)',
+        // Lets the service worker keep public pages for offline reading. Draft previews carry the
+        // bypass cookie and are never marked.
+        source: '/((?!studio(?:/|$)|api(?:/|$)).*)',
+        missing: [{ type: 'cookie', key: '__prerender_bypass' }],
+        headers: [{ key: 'X-Offline-Cache', value: 'public' }],
+      },
+      {
+        // Main site: strict CSP — no unsafe-eval, no third-party script hosts.
+        // script-src keeps 'unsafe-inline' because Next.js emits inline bootstrap scripts and a
+        // nonce would force every page to be rendered on each request.
+        source: '/((?!studio(?:/|$)).*)',
         headers: [
           ...baseHeaders,
           {
@@ -49,12 +68,13 @@ const nextConfig = {
               "style-src 'self' 'unsafe-inline'",
               "img-src 'self' https://cdn.sanity.io data: blob:",
               "font-src 'self'",
-              'frame-src https://www.youtube.com https://www.youtube-nocookie.com',
+              'frame-src https://www.youtube-nocookie.com',
               "connect-src 'self' https://*.api.sanity.io https://*.sanity.io",
               "media-src 'self'",
               "object-src 'none'",
               "base-uri 'self'",
-              "form-action 'self'",
+              ["form-action 'self'", ...formActionSources].join(' '),
+              "frame-ancestors 'self'",
               "worker-src 'self'",
             ].join('; '),
           },
@@ -69,7 +89,7 @@ const nextConfig = {
             key: 'Content-Security-Policy',
             value: [
               "default-src 'self'",
-              "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.sanity.io",
+              "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.sanity.io https://core.sanity-cdn.com",
               "style-src 'self' 'unsafe-inline' https://cdn.sanity.io",
               "img-src 'self' https://cdn.sanity.io data: blob:",
               "font-src 'self' https://cdn.sanity.io",
@@ -79,6 +99,7 @@ const nextConfig = {
               "object-src 'none'",
               "base-uri 'self'",
               "form-action 'self'",
+              "frame-ancestors 'self'",
             ].join('; '),
           },
         ],
@@ -87,4 +108,4 @@ const nextConfig = {
   },
 };
 
-export default withSerwist(nextConfig);
+export default nextConfig;

@@ -1,5 +1,6 @@
 import { map } from 'rxjs';
 import { type DocumentLocationResolver } from 'sanity/presentation';
+import { resolveHref } from '../lib/utils';
 
 // Pass 'context' as the second argument
 export const locate: DocumentLocationResolver = (params, context) => {
@@ -22,7 +23,7 @@ export const locate: DocumentLocationResolver = (params, context) => {
           locations: [
             {
               title: doc.title || 'Untitled',
-              href: `/${doc.slug.current}`,
+              href: resolveHref('page', doc.slug.current) ?? '/',
             },
             {
               title: 'Pages',

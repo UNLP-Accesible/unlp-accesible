@@ -1,5 +1,6 @@
 import { Metadata } from 'next';
 import { draftMode } from 'next/headers';
+import { notFound } from 'next/navigation';
 import PageContent from '@/components/PageContent';
 import PageContentPreview from '@/components/PageContentPreview';
 import { Page, pageBySlugQuery, SiteSettings, siteSettingsQuery } from '@/sanity/lib/queries';
@@ -14,7 +15,7 @@ export async function generateMetadata({ params }: SlugPageProps): Promise<Metad
 
   // pageBySlugQuery returns Page data, not SiteSettings
   const { data } = await loadQuery<Page>(pageBySlugQuery, { slug }, { stega: false });
-  const title = data?.siteTitle ?? data?.title ?? '';
+  const title = data?.siteTitle || data?.title || 'UNLP AcceSÍble';
   const description = data?.description ?? '';
 
   const metadata = {
@@ -36,6 +37,10 @@ export default async function SlugPage({ params }: SlugPageProps) {
       perspective: isDraftMode.isEnabled ? 'previewDrafts' : 'published',
     },
   );
+
+  if (!initialPageValue.data) {
+    notFound();
+  }
 
   return isDraftMode.isEnabled ? (
     <PageContentPreview initial={initialPageValue} siteSettings={siteSettings} />

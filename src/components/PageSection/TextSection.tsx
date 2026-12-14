@@ -13,8 +13,8 @@ interface TextSectionProps {
 const TextSection: FC<TextSectionProps> = ({ header, text, content, color, backgroundColor }) => {
   return (
     <div style={{ color, backgroundColor }} className="p-6 rounded-lg transition duration-300 ease-in-out">
-      {header && <p className="text-xl font-semibold mb-6">{header}</p>}
-      <p className="text-lg font-semibold">{text}</p>
+      {header && <h2 className="text-xl font-semibold mb-6">{header}</h2>}
+      {text && <p className="text-lg font-semibold">{text}</p>}
       {content && <CustomRichTextBlock value={content} />}
     </div>
   );

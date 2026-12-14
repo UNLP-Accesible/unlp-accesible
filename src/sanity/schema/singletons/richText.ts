@@ -1,4 +1,5 @@
 import { type SchemaTypeDefinition } from 'sanity';
+import { isValidUrl } from '@/sanity/lib/validations';
 
 export const customRichTextBlock: SchemaTypeDefinition = {
   name: 'customRichTextBlock',
@@ -17,6 +18,7 @@ export const customRichTextBlock: SchemaTypeDefinition = {
                 name: 'url',
                 title: 'http://example.com',
                 type: 'url',
+                validation: isValidUrl(['http', 'https', 'mailto', 'tel']),
               },
               {
                 title: 'Open in new tab',

@@ -1,0 +1,10 @@
+# HTTPS for the gateway. Required for the site to be installable as an app (PWA).
+#
+#   docker compose -f compose.prod.yml -f deploy/compose.vm.yml -f deploy/compose.tls.yml up -d
+services:
+  gateway:
+    ports:
+      - '0.0.0.0:443:8443'
+    volumes:
+      - ./deploy/nginx-tls.conf:/etc/nginx/conf.d/tls.conf:ro
+      - ./deploy/certs:/etc/nginx/certs:ro

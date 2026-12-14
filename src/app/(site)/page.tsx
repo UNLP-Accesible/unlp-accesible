@@ -23,7 +23,7 @@ export default async function HomePage() {
   );
 
   if (!initialPageValue.data) {
-    return <div className="bg-red-100">No page found</div>;
+    return <main className="bg-red-100">No se encontró la página</main>;
   }
 
   return isDraftMode.isEnabled ? (

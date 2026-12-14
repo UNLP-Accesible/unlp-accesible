@@ -29,6 +29,8 @@ export const formSection: SchemaTypeDefinition = {
       name: 'url',
       title: 'URL',
       type: 'url',
+      description: 'Ruta del sitio o dirección https de un proveedor autorizado por el equipo técnico.',
+      validation: (rule) => rule.uri({ scheme: ['https'], allowRelative: true }),
     },
     {
       name: 'method',
@@ -38,8 +40,6 @@ export const formSection: SchemaTypeDefinition = {
         list: [
           { title: 'GET', value: 'GET' },
           { title: 'POST', value: 'POST' },
-          { title: 'PUT', value: 'PUT' },
-          { title: 'DELETE', value: 'DELETE' },
         ],
       },
     },
@@ -64,7 +64,6 @@ export const formSection: SchemaTypeDefinition = {
                 list: [
                   { title: 'Text', value: 'text' },
                   { title: 'Email', value: 'email' },
-                  { title: 'Password', value: 'password' },
                   { title: 'Number', value: 'number' },
                   { title: 'Date', value: 'date' },
                 ],

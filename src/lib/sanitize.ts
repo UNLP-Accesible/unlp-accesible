@@ -6,54 +6,64 @@
 
 const ALLOWED_PROTOCOLS = ['http:', 'https:', 'mailto:', 'tel:'] as const;
 
+const BARE_EMAIL_PATTERN = /^[^\s@/?#:]+@[^\s@/?#:]+\.[a-zA-Z]{2,}$/;
+const PHONE_PATTERN = /^\+?[\d\s().-]{6,}$/;
+const BARE_HOST_PATTERN = /^(www\.[^\s/]+|[a-z0-9-]+(\.[a-z0-9-]+)*\.(ar|com|org|net|edu|info))([/?#]\S*)?$/i;
+
+/** Adds the missing scheme to values editors commonly type by hand. */
+const normalizeUrl = (value: string): string => {
+  if (BARE_EMAIL_PATTERN.test(value)) return `mailto:${value}`;
+  if (PHONE_PATTERN.test(value)) return `tel:${value.replace(/[\s().-]/g, '')}`;
+  if (value.startsWith('//')) return `https:${value}`;
+  if (BARE_HOST_PATTERN.test(value)) return `https://${value}`;
+  if (value.startsWith('pages/')) return `/${value}`;
+  return value;
+};
+
 /**
  * Validates and sanitizes a URL, blocking dangerous protocols like javascript:, data:, etc.
- * Returns '#' for invalid or unsafe URLs.
+ * Returns '' when there is no safe destination, so callers can render plain text instead of a dead link.
  */
 export const sanitizeUrl = (url: string | undefined | null): string => {
-  if (url === undefined || url === null || url.trim() === '') {
-    return '#';
-  }
+  const value = url?.trim();
+  if (!value || value === '#') return '';
+
+  const normalized = normalizeUrl(value);
+  if (/^[/#?]/.test(normalized)) return normalized;
 
   try {
-    // For relative URLs, prepend a base to parse correctly
-    const base = url.startsWith('/') ? 'https://example.com' : undefined;
-    const parsed = new URL(url, base);
-
-    if (ALLOWED_PROTOCOLS.includes(parsed.protocol as (typeof ALLOWED_PROTOCOLS)[number])) {
-      return url;
-    }
-
+    const parsed = new URL(normalized);
     // Block javascript:, data:, vbscript:, etc.
-    return '#';
+    return ALLOWED_PROTOCOLS.includes(parsed.protocol as (typeof ALLOWED_PROTOCOLS)[number]) ? normalized : '';
   } catch {
-    // Invalid URL format
-    return '#';
+    return '';
   }
 };
 
 /**
- * Validates that a URL is a valid YouTube embed URL.
- * Returns the sanitized URL or empty string if invalid.
+ * Converts any common YouTube URL (watch, youtu.be, shorts, embed) into a privacy-enhanced embed URL.
+ * Returns an empty string if the URL is not a YouTube video.
  */
 export const sanitizeYouTubeUrl = (url: string | undefined | null): string => {
-  if (url === undefined || url === null || url === '') {
-    return '';
-  }
+  if (!url) return '';
 
   try {
-    const parsed = new URL(url);
-    const isYouTube = ['www.youtube.com', 'youtube.com', 'www.youtube-nocookie.com', 'youtube-nocookie.com'].includes(
-      parsed.hostname,
-    );
+    const parsed = new URL(url.trim());
+    const host = parsed.hostname.replace(/^(www|m)\./, '');
+    let id: string | null = null;
 
-    if (!isYouTube) {
-      return '';
+    if (host === 'youtu.be') {
+      id = parsed.pathname.slice(1);
+    } else if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
+      const match = parsed.pathname.match(/^\/(?:embed|shorts|live)\/([^/]+)/);
+      id = match ? match[1] : parsed.searchParams.get('v');
     }
 
-    // Allow embed paths or video IDs
-    const isEmbed = parsed.pathname.startsWith('/embed/') || parsed.searchParams.has('v');
-    return isEmbed ? url : '';
+    if (!id || !/^[A-Za-z0-9_-]{11}$/.test(id)) return '';
+
+    const start = parsed.searchParams.get('start');
+    const query = start && /^\d+$/.test(start) ? `?start=${start}` : '';
+    return `https://www.youtube-nocookie.com/embed/${id}${query}`;
   } catch {
     return '';
   }
@@ -63,13 +73,29 @@ export const sanitizeYouTubeUrl = (url: string | undefined | null): string => {
  * Validates an email address to prevent mailto: protocol injection.
  * Returns the email if valid, or empty string if invalid.
  */
+// Accented and other non-ASCII letters are accepted: existing addresses use them (e.g. "comisión.…@…").
+// Characters that could add mailto headers (? & = % :) stay excluded.
 const EMAIL_PATTERN =
-  /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*\.[a-zA-Z]{2,}$/;
+  /^[\p{L}\p{M}\p{N}.!#$'*+/^_`{|}~-]+@[\p{L}\p{N}](?:[\p{L}\p{M}\p{N}-]{0,61}[\p{L}\p{M}\p{N}])?(?:\.[\p{L}\p{N}](?:[\p{L}\p{M}\p{N}-]{0,61}[\p{L}\p{M}\p{N}])?)*\.\p{L}{2,}$/u;
 
 export const sanitizeEmail = (email: string | undefined | null): string => {
   if (!email || typeof email !== 'string') return '';
   const trimmed = email.trim();
   return EMAIL_PATTERN.test(trimmed) ? trimmed : '';
+};
+
+/**
+ * Derives a mailto: or tel: link from a label that is itself an email or phone number,
+ * for contact entries saved without a URL. Returns '' otherwise.
+ */
+export const contactUrlFromText = (text: string | undefined | null): string => {
+  if (!text) return '';
+  const email = sanitizeEmail(text.replace(/\s*@\s*/, '@'));
+  if (email) return `mailto:${email}`;
+  const phone = text
+    .trim()
+    .match(/^(?:(?:fijo|tel[eé]fono|tel\.?|whatsapp)\s*:?\s*)?(\+?[\d\s()-]{8,}?)(?:\s*int(?:ernos?|\.)[\s\d,y-]*)?$/i);
+  return phone ? `tel:${phone[1].replace(/[\s()-]/g, '')}` : '';
 };
 
 /**
@@ -101,11 +127,8 @@ const ALLOWED_INPUT_TYPES = [
   'color',
   'range',
   'search',
-  'password',
   'checkbox',
   'radio',
-  'file',
-  'hidden',
   'textarea',
 ] as const;
 
@@ -129,22 +152,23 @@ export const sanitizeFormMethod = (method: string | undefined | null): string =>
 };
 
 /**
- * Validates a form action URL. Only HTTPS URLs to external domains are allowed.
- * Returns '/' for invalid or unsafe URLs.
+ * Validates a form action URL. Only same-origin paths and HTTPS URLs on hosts listed in
+ * NEXT_PUBLIC_FORM_ACTION_HOSTS (comma separated, also used by the CSP) are allowed.
+ * Returns an empty string for anything else.
  */
+const FORM_ACTION_HOSTS = (process.env.NEXT_PUBLIC_FORM_ACTION_HOSTS ?? '')
+  .split(',')
+  .map((host) => host.trim())
+  .filter(Boolean);
+
 export const sanitizeFormAction = (url: string | undefined | null): string => {
-  if (url === undefined || url === null || url === '') {
-    return '/';
-  }
+  if (!url) return '';
+  if (/^\/(?![/\\])/.test(url)) return url;
 
   try {
     const parsed = new URL(url);
-    // Only allow HTTPS URLs to prevent data exfiltration over plain HTTP
-    if (parsed.protocol === 'https:') {
-      return url;
-    }
-    return '/';
+    return parsed.protocol === 'https:' && FORM_ACTION_HOSTS.includes(parsed.host) ? url : '';
   } catch {
-    return '/';
+    return '';
   }
 };

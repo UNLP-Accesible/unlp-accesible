@@ -27,6 +27,7 @@ export const navigationItemSection: SchemaTypeDefinition = {
       title: 'Page',
       type: 'reference',
       to: [{ type: 'page' }],
+      validation: (rule) => rule.required(),
     },
   ],
 };

@@ -1,4 +1,5 @@
 import { type SchemaTypeDefinition } from 'sanity';
+import { isValidUrl } from '@/sanity/lib/validations';
 
 // Schema for the footer component
 export const footer: SchemaTypeDefinition = {
@@ -23,6 +24,7 @@ export const footer: SchemaTypeDefinition = {
               name: 'url',
               title: 'URL',
               type: 'url',
+              validation: isValidUrl(['http', 'https', 'mailto', 'tel']),
             },
             {
               name: 'icon',
@@ -91,6 +93,7 @@ export const footer: SchemaTypeDefinition = {
                       name: 'url',
                       title: 'URL',
                       type: 'url',
+                      validation: isValidUrl(['http', 'https', 'mailto', 'tel']),
                     },
                   ],
                 },

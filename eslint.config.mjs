@@ -32,6 +32,8 @@ const config = typescriptEslint.config(
   },
   {
     settings: {
+      // Provided by Next.js itself.
+      'import/core-modules': ['server-only'],
       'import/resolver': {
         typescript: true,
         node: true,

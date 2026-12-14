@@ -1,22 +1,52 @@
+# Production. Values are read from a `.env` file next to this file (see
+# .env.example); keep it with mode 600. On the CERT VM, combine it with
+# deploy/compose.vm.yml (see docs/DEPLOY_VM.md).
 services:
   app:
+    image: ${APP_IMAGE:-unlp-accesible:local}
     build:
       context: .
       target: production
+      args:
+        # Public values only.
+        NEXT_PUBLIC_SANITY_PROJECT_ID: ${NEXT_PUBLIC_SANITY_PROJECT_ID:?set it in .env}
+        NEXT_PUBLIC_SANITY_DATASET: ${NEXT_PUBLIC_SANITY_DATASET:?set it in .env}
+        NEXT_PUBLIC_FORM_ACTION_HOSTS: ${NEXT_PUBLIC_FORM_ACTION_HOSTS:-}
     ports:
       - '127.0.0.1:3000:3000'
-    restart: on-failure
+    restart: unless-stopped
     environment:
       - NODE_ENV=production
       - PORT=3000
       - HOSTNAME=0.0.0.0
-      # Runtime secrets — never pass via build args; set in .env.local on the host
+      # Runtime secret: taken from .env or the shell, never a build argument.
       - SANITY_API_READ_TOKEN
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/').then(r => process.exit(r.status < 500 ? 0 : 1), () => process.exit(1))"
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    init: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '5'
     deploy:
       resources:
         limits:
           cpus: '1.0'
-          memory: 512M
+          memory: 768M
+          pids: 200
         reservations:
           cpus: '0.25'
           memory: 128M

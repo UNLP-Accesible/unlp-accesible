@@ -24,6 +24,7 @@ export const urlForImage = (source: ImageType, quality?: number): ImageUrlBuilde
 export function resolveHref(documentType?: string, slug?: string): string | undefined {
   switch (documentType) {
     case 'page':
+      if (slug === 'home-page') return '/';
       return slug ? `/pages/${slug}` : undefined;
     default:
       console.warn('Invalid document type:', documentType);
@@ -33,4 +34,13 @@ export function resolveHref(documentType?: string, slug?: string): string | unde
 
 export const colorObjectToRgba = ({ r, g, b, a }: ColorRGB): string => {
   return `rgba(${r}, ${g}, ${b}, ${a})`;
+};
+
+/**
+ * Alternative text for a CMS image: the editor's `alt` field, then the asset metadata, then the fallback.
+ * An empty result marks the image as decorative.
+ */
+export const imageAlt = (source: ImageType | undefined, fallback = ''): string => {
+  const image = source as (ImageType & { alt?: string; asset?: { altText?: string } }) | undefined;
+  return image?.alt?.trim() || image?.asset?.altText?.trim() || fallback;
 };

@@ -20,6 +20,7 @@ export const sendEmailTextAndButtonSection: SchemaTypeDefinition = {
       name: 'email',
       title: 'Email',
       type: 'string',
+      validation: (rule) => rule.email(),
     },
     {
       name: 'contentColor',

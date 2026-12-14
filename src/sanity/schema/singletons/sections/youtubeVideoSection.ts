@@ -19,6 +19,7 @@ export const youtubeVideoSection: SchemaTypeDefinition = {
       name: 'videoUrl',
       title: 'Video URL',
       type: 'url',
+      validation: (rule) => rule.required(),
     },
     {
       name: 'title',

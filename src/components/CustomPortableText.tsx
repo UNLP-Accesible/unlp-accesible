@@ -18,7 +18,7 @@ function CustomPortableText<T extends PortableTextBlock>({ value, types = {} }: 
   const customBlockComponents: Partial<PortableTextReactComponents> = {
     block: {
       normal: ({ children }) => {
-        const childStringValue = React.Children.toArray(children)[0].toString();
+        const childStringValue = React.Children.toArray(children)[0]?.toString() ?? '';
         const isWitheSpace = childStringValue.length > 0 && childStringValue.charCodeAt(0) !== 0;
 
         return <p className={`font-semibold min-h-4 [&>span]:inline ${isWitheSpace ? 'inline' : ''}`}>{children}</p>;
@@ -28,16 +28,20 @@ function CustomPortableText<T extends PortableTextBlock>({ value, types = {} }: 
       ...types,
     },
     marks: {
-      link: ({ value: { url, blank }, children }) => (
-        <Link
-          href={sanitizeUrl(url)}
-          target={blank ? '_blank' : '_self'}
-          rel={blank ? 'noopener noreferrer' : ''}
-          className="underline font-semibold"
-        >
-          {children}
-        </Link>
-      ),
+      link: ({ value, children }) => {
+        const href = sanitizeUrl(value?.url);
+        if (!href) return <span className="font-semibold">{children}</span>;
+        return (
+          <Link
+            href={href}
+            target={value?.blank ? '_blank' : '_self'}
+            rel={value?.blank ? 'noopener noreferrer' : ''}
+            className="underline font-semibold"
+          >
+            {children}
+          </Link>
+        );
+      },
     },
     list: {
       bullet: ({ children }) => <ul className="list-disc list-inside font-semibold">{children}</ul>,
