@@ -41,7 +41,7 @@
   },
   "devDependencies": {
     "@commitlint/cli": "^19.7.1",
-    "@commitlint/config-conventional": "^19.7.1",
+    "@commitlint/config-conventional": "^21.3.0",
     "@next/eslint-plugin-next": "^16.5.1",
     "@sanity/eslint-config-studio": "^5.0.2",
     "@types/node": "^22.13.14",
