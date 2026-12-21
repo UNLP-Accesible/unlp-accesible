@@ -28,7 +28,7 @@
     "@sanity/preview-url-secret": "^4.0.5",
     "@sanity/react-loader": "^2.0.9",
     "@sanity/vision": "^5.23.0",
-    "@tailwindcss/forms": "^0.5.10",
+    "@tailwindcss/forms": "^0.5.11",
     "next": "^16.5.1",
     "next-sanity": "^12.4.0",
     "react": "^19.2.5",
